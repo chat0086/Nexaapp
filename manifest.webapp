@@ -1,0 +1,16 @@
+{
+  "name": "Nexa Notes",
+  "description": "A simple, fast notes app. Create, edit, search and delete notes. Saved on your phone.",
+  "version": "1.0.0",
+  "type": "web",
+  "launch_path": "/Nexaapp/index.html",
+  "icons": {
+    "56": "/Nexaapp/icon-56.png",
+    "112": "/Nexaapp/icon-112.png"
+  },
+  "developer": {
+    "name": "Malik Talha"
+  },
+  "default_locale": "en",
+  "categories": ["utilities"]
+}
