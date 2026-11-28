@@ -1,1 +1,827 @@
-. 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Nexa Notes</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<link rel="manifest" href="manifest.webapp">
+<link rel="icon" type="image/png" href="icon-56.png">
+<meta name="theme-color" content="#050b1a">
+<style>
+/* Nexa Notes - KaiOS 2.5 (Gecko 48). Flexbox only, no animations. */
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #0a1730;
+  color: #e6f1ff;
+  font-family: Arial, Helvetica, sans-serif;
+  font-size: 14px;
+}
+
+.hidden { display: none !important; }
+
+#app {
+  display: -webkit-box;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  position: relative;
+}
+
+/* Header */
+#header {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  height: 28px;
+  padding: 0 8px;
+  background: #050b1a;
+  border-bottom: 2px solid #00d4ff;
+}
+#title { font-size: 15px; font-weight: bold; color: #00d4ff; }
+#count { font-size: 12px; color: #7fa6c9; }
+
+/* Views */
+.view {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* Search */
+#search-wrap {
+  flex: 0 0 auto;
+  padding: 5px 6px;
+  background: #0a1730;
+}
+#search {
+  width: 100%;
+  height: 28px;
+  padding: 0 8px;
+  border: 2px solid #1b3358;
+  border-radius: 6px;
+  background: #050b1a;
+  color: #e6f1ff;
+  font-size: 14px;
+  outline: none;
+}
+#search.focus { border-color: #00d4ff; }
+
+/* List */
+#list-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  position: relative;
+}
+#list { list-style: none; position: relative; }
+.item {
+  height: 44px;
+  padding: 4px 8px;
+  margin: 0 6px 4px 6px;
+  background: #0d1f3f;
+  border-left: 4px solid #1b3358;
+  border-radius: 4px;
+  overflow: hidden;
+}
+.item.focus {
+  background: #123a63;
+  border-left-color: #00d4ff;
+  color: #ffffff;
+}
+.item-title {
+  font-size: 14px;
+  font-weight: bold;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.item-date { font-size: 11px; color: #7fa6c9; margin-top: 3px; }
+.item.focus .item-date { color: #b9e9ff; }
+
+#empty {
+  padding: 24px 14px;
+  text-align: center;
+  color: #7fa6c9;
+  line-height: 1.4;
+}
+
+/* Editor */
+#editor-meta {
+  display: flex;
+  justify-content: space-between;
+  flex: 0 0 auto;
+  padding: 4px 8px;
+  font-size: 11px;
+  color: #7fa6c9;
+  background: #050b1a;
+}
+#editor {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  padding: 8px;
+  border: 0;
+  border-left: 3px solid #00d4ff;
+  background: #0d1f3f;
+  color: #ffffff;
+  font-size: 15px;
+  line-height: 1.35;
+  resize: none;
+  outline: none;
+}
+
+/* Toast */
+#toast {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  bottom: 60px;
+  padding: 6px 8px;
+  text-align: center;
+  font-size: 13px;
+  background: #00d4ff;
+  color: #04121f;
+  border-radius: 6px;
+  z-index: 20;
+}
+
+/* Confirm dialog */
+#dialog {
+  position: absolute;
+  top: 0; left: 0; right: 0; bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.7);
+  z-index: 30;
+}
+#dialog-box {
+  width: 86%;
+  padding: 14px 10px;
+  text-align: center;
+  background: #050b1a;
+  border: 2px solid #00d4ff;
+  border-radius: 8px;
+  line-height: 1.4;
+}
+
+/* Banner ad slot. Hidden until used. While the SDK loads it is parked off-screen at its real size
+   (the SDK needs a container with real dimensions); after the ad is ready it joins the layout. */
+#ad-banner {
+  flex: 0 0 auto;
+  align-self: center;
+  max-width: 100%;
+  overflow: hidden;
+  text-align: center;
+  background: #000000;
+}
+#ad-banner.pending { position: absolute; left: -9999px; top: 0; }
+#ad-banner:focus { outline: 2px solid #00d4ff; }
+
+/* Softkey bar */
+#softkeys {
+  position: relative;
+  z-index: 40;
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  height: 26px;
+  padding: 0 6px;
+  background: #000000;
+  border-top: 1px solid #1b3358;
+  font-size: 13px;
+  font-weight: bold;
+  color: #00d4ff;
+}
+#softkeys span { flex: 1 1 0; white-space: nowrap; overflow: hidden; }
+#sk-left { text-align: left; }
+#sk-center { text-align: center; color: #ffffff; }
+#sk-right { text-align: right; }
+
+#back-btn { color: #00d4ff; font-weight: bold; cursor: pointer; padding: 0 4px; }
+.item, #softkeys span { cursor: pointer; }
+
+/* Bigger screens (Android phones/tablets, desktop): centered column, larger touch targets */
+@media (min-width: 400px) {
+  html, body { font-size: 16px; }
+  #app { max-width: 480px; margin: 0 auto; }
+  #header { height: 40px; }
+  #title { font-size: 18px; }
+  #search { height: 40px; font-size: 16px; }
+  .item { height: 56px; }
+  .item-title { font-size: 16px; }
+  .item-date { font-size: 12px; }
+  #editor { font-size: 17px; }
+  #editor-meta { padding: 8px 10px; font-size: 13px; }
+  #softkeys { height: 48px; font-size: 16px; }
+  #softkeys span { padding: 12px 0; }
+}
+
+</style>
+<!-- KaiAds SDK (official v5 script). The app still works if it fails to load. -->
+<script defer src="https://static.kaiads.com/ads-sdk/ads-sdk.v5.min.js"></script>
+</head>
+<body>
+
+<div id="app">
+
+  <div id="header">
+    <span id="title">Nexa Notes</span>
+    <span id="count"></span>
+  </div>
+
+  <!-- LIST VIEW -->
+  <div id="view-list" class="view">
+    <div id="search-wrap">
+      <input id="search" type="text" placeholder="Search notes" autocomplete="off" maxlength="60">
+    </div>
+    <div id="list-scroll">
+      <ul id="list"></ul>
+      <div id="empty" class="hidden"></div>
+    </div>
+  </div>
+
+  <!-- EDITOR VIEW -->
+  <div id="view-editor" class="view hidden">
+    <div id="editor-meta"><span id="meta-text"></span><span id="back-btn">&lsaquo; Back</span></div>
+    <textarea id="editor" placeholder="Write your note..." maxlength="5000"></textarea>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="hidden"></div>
+
+  <!-- Confirm dialog -->
+  <div id="dialog" class="hidden">
+    <div id="dialog-box">
+      <div id="dialog-text"></div>
+    </div>
+  </div>
+
+  <!-- Banner ad slot: stays collapsed until the SDK returns a real ad -->
+  <div id="ad-banner" class="hidden"></div>
+
+  <!-- Softkey bar -->
+  <div id="softkeys">
+    <span id="sk-left"></span>
+    <span id="sk-center"></span>
+    <span id="sk-right"></span>
+  </div>
+
+</div>
+
+<script>
+/* Nexa Notes - KaiOS 2.5. ES5 only (no arrow functions, no let/const, no template strings). */
+(function () {
+  'use strict';
+
+  /* ------------------------------------------------------------------
+   * CONFIG
+   * ------------------------------------------------------------------ */
+  var STORAGE_KEY = 'nexa_notes_v1';
+
+  var ADS = {
+    PUBLISHER: '10afe1b6-d36e-4133-b44c-7d87f5139a62',
+    APP: 'Nexa Notes',
+    BANNER_SLOT: 'nexa-notes-banner',   // slot name used for reporting in the KaiAds dashboard
+    TEST: 0,                            // 0 = real ads, 1 = test ads (official docs: 1 when testing, 0 in production)
+    ENABLE_BANNER: true,
+    ONLY_KAIOS: true,                   // docs recommend a KaiOS user-agent check for website/hosted use
+    BANNER_W: 240,                      // w and h are REQUIRED for responsive (banner) ads. Max supported 240x264.
+    BANNER_H: 100,
+    TIMEOUT_MS: 15000,                  // SDK default is 60000
+    BANNER_MAX_RETRIES: 2,
+    BANNER_RETRY_MS: 60000
+  };
+
+  /* ------------------------------------------------------------------
+   * HELPERS
+   * ------------------------------------------------------------------ */
+  function $(id) { return document.getElementById(id); }
+
+  var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  function pad(n) { return n < 10 ? '0' + n : '' + n; }
+  function formatDate(ts) {
+    var d = new Date(ts);
+    return d.getDate() + ' ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear() +
+      ', ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+  }
+
+  function noteTitle(text) {
+    var first = String(text).replace(/^\s+/, '').split('\n')[0];
+    if (!first) { return '(Empty note)'; }
+    return first.length > 40 ? first.substring(0, 40) : first;
+  }
+
+  /* ------------------------------------------------------------------
+   * STORAGE (localStorage, fully guarded)
+   * ------------------------------------------------------------------ */
+  var notes = [];
+
+  function loadNotes() {
+    try {
+      var raw = window.localStorage.getItem(STORAGE_KEY);
+      if (!raw) { notes = []; return; }
+      var parsed = JSON.parse(raw);
+      notes = (parsed && parsed.length !== undefined) ? parsed : [];
+    } catch (e) {
+      notes = [];
+    }
+  }
+
+  function saveNotes() {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(notes));
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function newId() {
+    return 'n' + new Date().getTime() + '_' + Math.floor(Math.random() * 100000);
+  }
+
+  function findNote(id) {
+    for (var i = 0; i < notes.length; i++) {
+      if (notes[i].id === id) { return notes[i]; }
+    }
+    return null;
+  }
+
+  function removeNote(id) {
+    for (var i = 0; i < notes.length; i++) {
+      if (notes[i].id === id) { notes.splice(i, 1); return true; }
+    }
+    return false;
+  }
+
+  /* ------------------------------------------------------------------
+   * UI STATE
+   * ------------------------------------------------------------------ */
+  var view = 'list';          // 'list' | 'editor'
+  var dialogOpen = false;
+  var dialogAction = null;
+  var query = '';
+  var filtered = [];
+  var focusIndex = 0;         // 0 = search box, 1..n = notes
+  var editingId = null;       // null = new note
+  var originalText = '';
+  var toastTimer = null;
+
+  var elList = $('list');
+  var elEmpty = $('empty');
+  var elScroll = $('list-scroll');
+  var elSearch = $('search');
+  var elEditor = $('editor');
+  var elEditorMeta = $('meta-text');
+  var elToast = $('toast');
+  var elDialog = $('dialog');
+  var elDialogText = $('dialog-text');
+  var elCount = $('count');
+
+  function setSoftkeys(l, c, r) {
+    $('sk-left').textContent = l || '';
+    $('sk-center').textContent = c || '';
+    $('sk-right').textContent = r || '';
+  }
+
+  function showToast(msg) {
+    elToast.textContent = msg;
+    elToast.className = '';
+    if (toastTimer) { clearTimeout(toastTimer); }
+    toastTimer = setTimeout(function () { elToast.className = 'hidden'; }, 1800);
+  }
+
+  /* ------------------------------------------------------------------
+   * LIST VIEW
+   * ------------------------------------------------------------------ */
+  function applyFilter() {
+    var q = query.toLowerCase();
+    filtered = [];
+    var sorted = notes.slice().sort(function (a, b) { return b.updated - a.updated; });
+    for (var i = 0; i < sorted.length; i++) {
+      if (!q || String(sorted[i].text).toLowerCase().indexOf(q) !== -1) {
+        filtered.push(sorted[i]);
+      }
+    }
+  }
+
+  function renderList() {
+    applyFilter();
+    elList.innerHTML = '';
+    var frag = document.createDocumentFragment();
+    for (var i = 0; i < filtered.length; i++) {
+      var li = document.createElement('li');
+      li.className = 'item';
+      var t = document.createElement('div');
+      t.className = 'item-title';
+      t.textContent = noteTitle(filtered[i].text);
+      var d = document.createElement('div');
+      d.className = 'item-date';
+      d.textContent = formatDate(filtered[i].updated);
+      li.appendChild(t);
+      li.appendChild(d);
+      frag.appendChild(li);
+    }
+    elList.appendChild(frag);
+
+    if (filtered.length === 0) {
+      elEmpty.textContent = query
+        ? 'No notes match your search.'
+        : 'No notes yet. Press New to write your first note.';
+      elEmpty.className = '';
+    } else {
+      elEmpty.className = 'hidden';
+    }
+    elCount.textContent = notes.length + (notes.length === 1 ? ' note' : ' notes');
+
+    var maxI = filtered.length + (bannerShown ? 1 : 0);
+    if (focusIndex > maxI) { focusIndex = maxI; }
+    updateFocus();
+  }
+
+  function updateFocus() {
+    var items = elList.children;
+    var adEl = $('ad-banner');
+    var onAd = bannerShown && focusIndex === filtered.length + 1;
+    for (var i = 0; i < items.length; i++) {
+      items[i].className = (i + 1 === focusIndex) ? 'item focus' : 'item';
+    }
+    if (!onAd && document.activeElement === adEl) { adEl.blur(); }
+    if (focusIndex === 0) {
+      elSearch.className = 'focus';
+      if (view === 'list' && !dialogOpen && document.activeElement !== elSearch) { elSearch.focus(); }
+      elScroll.scrollTop = 0;
+    } else if (onAd) {
+      elSearch.className = '';
+      if (document.activeElement === elSearch) { elSearch.blur(); }
+      elScroll.scrollTop = elScroll.scrollHeight;
+      try { adEl.focus(); } catch (e) {}
+    } else {
+      elSearch.className = '';
+      if (document.activeElement === elSearch) { elSearch.blur(); }
+      var el = items[focusIndex - 1];
+      if (el) {
+        var top = el.offsetTop;
+        var bottom = top + el.offsetHeight + 4;
+        if (top < elScroll.scrollTop) { elScroll.scrollTop = top; }
+        else if (bottom > elScroll.scrollTop + elScroll.clientHeight) {
+          elScroll.scrollTop = bottom - elScroll.clientHeight;
+        }
+      }
+    }
+    updateListSoftkeys();
+  }
+
+  function updateListSoftkeys() {
+    if (view !== 'list' || dialogOpen) { return; }
+    if (focusIndex === 0 || !filtered[focusIndex - 1]) { setSoftkeys('New', '', ''); }
+    else { setSoftkeys('New', 'Open', 'Delete'); }
+  }
+
+  function showList() {
+    view = 'list';
+    $('view-editor').className = 'view hidden';
+    $('view-list').className = 'view';
+    renderList();
+  }
+
+  /* ------------------------------------------------------------------
+   * EDITOR VIEW
+   * ------------------------------------------------------------------ */
+  function openEditor(id) {
+    view = 'editor';
+    editingId = id;
+    var n = id ? findNote(id) : null;
+    originalText = n ? n.text : '';
+    elEditor.value = originalText;
+    elEditorMeta.textContent = n ? ('Edited: ' + formatDate(n.updated)) : 'New note';
+    $('view-list').className = 'view hidden';
+    $('view-editor').className = 'view';
+    setSoftkeys('Save', '', editingId ? 'Delete' : 'Discard');
+    elEditor.focus();
+    try { elEditor.setSelectionRange(elEditor.value.length, elEditor.value.length); } catch (e) {}
+  }
+
+  function isDirty() { return elEditor.value !== originalText; }
+
+  function saveCurrent() {
+    var text = elEditor.value;
+    if (!text.replace(/\s+/g, '')) {
+      showToast('Note is empty');
+      return;
+    }
+    var now = new Date().getTime();
+    if (editingId) {
+      var n = findNote(editingId);
+      if (n) { n.text = text; n.updated = now; }
+    } else {
+      notes.push({ id: newId(), text: text, created: now, updated: now });
+    }
+    if (!saveNotes()) {
+      showToast('Storage full or unavailable');
+      return;
+    }
+    focusIndex = 1;
+    showList();
+    showToast('Saved');
+  }
+
+  function leaveEditor() {
+    focusIndex = 1;
+    showList();
+  }
+
+  /* ------------------------------------------------------------------
+   * DIALOG
+   * ------------------------------------------------------------------ */
+  function openDialog(text, leftLabel, centerLabel, onConfirm) {
+    dialogOpen = true;
+    dialogAction = onConfirm;
+    elDialogText.textContent = text;
+    elDialog.className = '';
+    setSoftkeys(leftLabel, centerLabel, '');
+    if (document.activeElement && document.activeElement.blur) { document.activeElement.blur(); }
+  }
+
+  function closeDialog() {
+    dialogOpen = false;
+    dialogAction = null;
+    elDialog.className = 'hidden';
+    if (view === 'editor') {
+      setSoftkeys('Save', '', editingId ? 'Delete' : 'Discard');
+      elEditor.focus();
+    } else {
+      updateFocus();
+    }
+  }
+
+  function confirmDelete(id) {
+    openDialog('Delete this note?', 'Cancel', 'Delete', function () {
+      removeNote(id);
+      if (!saveNotes()) { showToast('Could not update storage'); }
+      closeDialog();
+      if (view === 'editor') { focusIndex = 1; showList(); }
+      else { renderList(); }
+      showToast('Note deleted');
+    });
+  }
+
+  function confirmDiscard() {
+    openDialog('Discard changes?', 'Keep', 'Discard', function () {
+      closeDialog();
+      leaveEditor();
+    });
+  }
+
+  /* ------------------------------------------------------------------
+   * KEY HANDLING
+   * ------------------------------------------------------------------ */
+  function isSoftLeft(e) { return e.key === 'SoftLeft' || e.key === 'F1'; }
+  function isSoftRight(e) { return e.key === 'SoftRight' || e.key === 'F2'; }
+
+  function onKeyDown(e) {
+    var key = e.key;
+
+    /* Dialog has priority */
+    if (dialogOpen) {
+      if (isSoftLeft(e) || key === 'Backspace' || key === 'Escape') {
+        e.preventDefault();
+        closeDialog();
+      } else if (key === 'Enter') {
+        e.preventDefault();
+        if (dialogAction) { dialogAction(); }
+      }
+      return;
+    }
+
+    if (view === 'list') {
+      var onItem = focusIndex > 0 && filtered[focusIndex - 1];
+
+      if (key === 'ArrowDown') {
+        e.preventDefault();
+        if (focusIndex < filtered.length + (bannerShown ? 1 : 0)) { focusIndex++; updateFocus(); }
+      } else if (key === 'ArrowUp') {
+        e.preventDefault();
+        if (focusIndex > 0) { focusIndex--; updateFocus(); }
+      } else if (key === 'Enter') {
+        if (onItem) { e.preventDefault(); openEditor(onItem.id); }
+      } else if (isSoftLeft(e)) {
+        e.preventDefault();
+        openEditor(null);
+      } else if (isSoftRight(e)) {
+        e.preventDefault();
+        if (onItem) { confirmDelete(onItem.id); }
+      } else if (key === 'Backspace') {
+        if (focusIndex === 0) {
+          /* in the search box: let Backspace edit text; when empty, let KaiOS close the app */
+          return;
+        }
+        if (query) {
+          e.preventDefault();
+          query = '';
+          elSearch.value = '';
+          focusIndex = 0;
+          renderList();
+        }
+        /* otherwise default behaviour: KaiOS exits the app */
+      }
+      return;
+    }
+
+    if (view === 'editor') {
+      if (isSoftLeft(e)) {
+        e.preventDefault();
+        saveCurrent();
+      } else if (isSoftRight(e)) {
+        e.preventDefault();
+        if (editingId) { confirmDelete(editingId); }
+        else if (elEditor.value) { confirmDiscard(); }
+        else { leaveEditor(); }
+      } else if (key === 'Escape') {
+        e.preventDefault();
+        if (isDirty()) { confirmDiscard(); } else { leaveEditor(); }
+      } else if (key === 'Backspace') {
+        /* Back only when the text field is empty; otherwise it deletes a character */
+        if (!elEditor.value) {
+          e.preventDefault();
+          if (isDirty()) { confirmDiscard(); } else { leaveEditor(); }
+        }
+      }
+    }
+  }
+
+  elSearch.addEventListener('input', function () {
+    query = elSearch.value;
+    focusIndex = 0;
+    renderList();
+  });
+
+  document.addEventListener('keydown', onKeyDown, false);
+
+  /* ---- Touch / mouse support (Android browsers, desktop) ---- */
+  function fakeKey(k) { onKeyDown({ key: k, preventDefault: function () {} }); }
+  $('sk-left').addEventListener('click', function () { fakeKey('SoftLeft'); }, false);
+  $('sk-center').addEventListener('click', function () { fakeKey('Enter'); }, false);
+  $('sk-right').addEventListener('click', function () { fakeKey('SoftRight'); }, false);
+  $('back-btn').addEventListener('click', function () { fakeKey('Escape'); }, false);
+
+  elList.addEventListener('click', function (ev) {
+    if (dialogOpen || view !== 'list') { return; }
+    var t = ev.target;
+    while (t && t !== elList && t.parentNode !== elList) { t = t.parentNode; }
+    if (!t || t === elList) { return; }
+    var items = elList.children;
+    for (var i = 0; i < items.length; i++) {
+      if (items[i] === t && filtered[i]) {
+        focusIndex = i + 1;
+        updateFocus();
+        openEditor(filtered[i].id);
+        return;
+      }
+    }
+  }, false);
+
+  elSearch.addEventListener('focus', function () {
+    if (view === 'list' && !dialogOpen && focusIndex !== 0) { focusIndex = 0; updateFocus(); }
+  }, false);
+
+  /* ------------------------------------------------------------------
+   * KAIADS
+   * Uses only the documented v5 entry point getKaiAd(...), ad.call('display')
+   * and ad.on(...). Nothing here claims an ad is working until the SDK
+   * itself reports onready/display on a real device.
+   * ------------------------------------------------------------------ */
+  var bannerTries = 0;
+  var bannerShown = false;
+  var bannerBusy = false;
+
+  function sdkAvailable() { return typeof window.getKaiAd === 'function'; }
+
+  function adLog(msg, extra) {
+    try { console.log('[KaiAds] ' + msg, extra === undefined ? '' : extra); } catch (e) {}
+  }
+
+  function isKaiOS() { return /kaios/i.test(navigator.userAgent || ''); }
+
+  function resetBannerContainer() {
+    var c = $('ad-banner');
+    c.className = 'hidden';
+    c.style.width = '';
+    c.style.height = '';
+    c.style.maxHeight = '';
+  }
+
+  function requestBanner() {
+    if (!ADS.ENABLE_BANNER || bannerShown || bannerBusy) { return; }
+    if (ADS.ONLY_KAIOS && !isKaiOS()) {
+      adLog('Not a KaiOS device: ads skipped.');
+      return;
+    }
+    if (!sdkAvailable()) {
+      adLog('SDK not loaded (offline or blocked). App continues without ads.');
+      scheduleBannerRetry();
+      return;
+    }
+    if (navigator.onLine === false) {
+      adLog('Offline, banner request postponed.');
+      scheduleBannerRetry();
+      return;
+    }
+    bannerBusy = true;
+    bannerTries++;
+    var container = $('ad-banner');
+    container.innerHTML = '';
+    /* SDK error 3 = "container dimension too small": the container must have its real size
+       while the ad loads, so it is parked off-screen (not display:none) until the ad is ready. */
+    container.style.width = ADS.BANNER_W + 'px';
+    container.style.height = ADS.BANNER_H + 'px';
+    container.className = 'pending';
+    try {
+      window.getKaiAd({
+        publisher: ADS.PUBLISHER,
+        app: ADS.APP,
+        slot: ADS.BANNER_SLOT,
+        test: ADS.TEST,
+        timeout: ADS.TIMEOUT_MS,
+        w: ADS.BANNER_W,
+        h: ADS.BANNER_H,
+        container: container,
+        onerror: function (err) {
+          bannerBusy = false;
+          adLog('Banner error (see SDK error codes)', err);
+          resetBannerContainer();
+          scheduleBannerRetry();
+        },
+        onready: function (ad) {
+          bannerBusy = false;
+          try {
+            if (ad && typeof ad.on === 'function') {
+              ad.on('display', function () {
+                bannerShown = true;
+                adLog('Banner displayed');
+                relayout();
+              });
+              ad.on('click', function () { adLog('Banner clicked'); });
+            }
+            /* now move it into the layout; the ad is focusable with the D-pad (tabindex 0) */
+            container.style.height = '';
+            container.style.maxHeight = ADS.BANNER_H + 'px';
+            container.className = '';
+            ad.call('display', { tabindex: 0, navClass: 'ad-nav', display: 'block' });
+            relayout();
+            setTimeout(function () {
+              if (!bannerShown) { adLog('Banner never reported display; hiding slot'); resetBannerContainer(); }
+            }, 5000);
+          } catch (e) {
+            adLog('Banner display failed', e);
+            resetBannerContainer();
+          }
+        }
+      });
+    } catch (e) {
+      bannerBusy = false;
+      adLog('getKaiAd threw', e);
+      resetBannerContainer();
+      scheduleBannerRetry();
+    }
+  }
+
+  function scheduleBannerRetry() {
+    if (bannerShown || bannerTries > ADS.BANNER_MAX_RETRIES) { return; }
+    setTimeout(requestBanner, ADS.BANNER_RETRY_MS);
+  }
+
+  /* Flexbox already resizes the main area to whatever height the ad takes.
+     This just re-syncs scroll position after the layout changes. */
+  function relayout() {
+    setTimeout(function () {
+      if (view === 'list') { updateFocus(); }
+      else { try { elEditor.focus(); } catch (e) {} }
+    }, 150);
+  }
+
+  /* ------------------------------------------------------------------
+   * START
+   * ------------------------------------------------------------------ */
+  loadNotes();
+  showList();
+  window.addEventListener("load", function () { setTimeout(requestBanner, 300); });
+
+  window.addEventListener('online', function () {
+    if (!bannerShown) { bannerTries = 0; requestBanner(); }
+  });
+})();
+
+</script>
+<noscript>Nexa Notes needs JavaScript.</noscript>
+</body>
+</html>
