@@ -1,1 +1,19 @@
-.
+{
+  "name": "Nexa Note",
+  "description": "Simple and fast notes app for KaiOS",
+  "version": "1.0.0",
+  "type": "web",
+  "launch_path": "/Nexaapp/index.html",
+  "icons": {
+    "56": "/Nexaapp/icons/56.png",
+    "112": "/Nexaapp/icons/112.png"
+  },
+  "permissions": {
+    "mobiledata": {},
+    "wifidata": {}
+  },
+  "developer": {
+    "name": "Malik Talha",
+    "url": "https://github.com/chat0086"
+  }
+}
